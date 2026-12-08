@@ -11,7 +11,9 @@ export default defineConfig({
     },
   },
   base: './',
+  publicDir: false,
   build: {
+    emptyOutDir: true,
     assetsDir: '',       // Keep assets in the root of the output folder
     outDir: '../web/release',       // Output folder
   }
