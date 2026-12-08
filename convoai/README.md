@@ -1,8 +1,10 @@
 ## Agora Conversational AI
 
 **Author:** qz
-**Version:** 0.0.9
+**Version:** 0.0.12
 **Type:** extension
+
+[Source repository and support](https://github.com/AgoraIO-Community/agora-convoai-dify-plugin)
 
 ### Description
 
@@ -15,14 +17,14 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 - **Agora Account**
     You need an Agora account to use the Agora Conversational AI service. You can sign up for a free account at [Agora](https://sso.agora.io/en/signup/).
 - **Agora App ID / App Certificate / RESTful Customer ID / RESTful Customer Secret**
-    You need to create an Agora project and get the App ID, App Certificate, RESTful Customer ID and RESTful Customer Secret from [Agora Console](https://console.agora.io/v2). Note to enable the Agora Conversational AI service in the Agora Console.
+    You need to create an Agora project and get the App ID, App Certificate, RESTful Customer ID and RESTful Customer Secret from [Agora Console](https://console.agora.io/projects). Note to enable the Agora Conversational AI service in the Agora Console.
 - **TTS Vendor Account**
     You need an account for the TTS vendor you choose. The TTS vendor provides the voice synthesis service for the voice assistant. 
 
 #### Pre-requisites
 
 - Agora account - Get it from [Agora Console](https://sso.agora.io/en/signup/).
-- Agora App ID / App Certificate / RESTful Customer ID / RESTful Customer Secret - Get it from [Agora Console](https://console.agora.io/v2), and make sure the "Converstional AI Engine" service has been activated on Agora Console.
+- Agora App ID / App Certificate / RESTful Customer ID / RESTful Customer Secret - Get it from [Agora Console](https://console.agora.io/projects), and make sure the "Converstional AI Engine" service has been activated on Agora Console.
 - TTS Vendor API Key - From [Microsoft Azure](https://portal.azure.com/) or [11labs](https://elevenlabs.io/app/settings/api-keys).
 
 > Note: Currently this extension is not available to use with Shengwang account. If you are from Mainland China, please make sure you register an account from Agora.
@@ -32,11 +34,11 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 - **APP**
     To turn a Dify agent into a voice assistant, choose one from your agent library.
 - **Agora App ID**
-    The Agora App ID to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2). Note to enable the Agora Conversational AI service in the Agora Console.
+    The Agora App ID to use for RTC service. Get it from [Agora Console](https://console.agora.io/projects). Note to enable the Agora Conversational AI service in the Agora Console.
 - **Agora RESTful Customer ID**
-    The Agora RESTful Customer ID to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2).
+    Get the RESTful Customer ID from the RESTful API credentials page in [Agora Console](https://console.agora.io/).
 - **Agora RESTful Customer Secret**
-    The Agora RESTful Customer Secret to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2).
+    Get the matching customer secret from the RESTful API credentials page in [Agora Console](https://console.agora.io/).
 - **ASR Vendor**
     The ASR vendor to use for speech recognition. Choose one from the list below.
   - **Ares**
@@ -82,7 +84,7 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 - **Failure Message**
     The message to tell the user when the conversation fails.
 - **Agora App Certificate**
-    The Agora App Certificate to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2). Only needed when security token is enabled for your Agora project.
+    The Agora App Certificate to use for RTC service. Get it from [Agora Console](https://console.agora.io/projects). Only needed when security token is enabled for your Agora project.
 - **API Key**
     The API Key to protect your Dify endpoint.
 

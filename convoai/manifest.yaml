@@ -1,4 +1,4 @@
-version: 0.0.11
+version: 0.0.12
 type: plugin
 author: plutoless
 name: convoai
@@ -12,6 +12,8 @@ description:
   ja_JP: "Agora会話型AI拡張機能は、開発者がDify Agentを活用して高機能な音声アシスタントを構築できるようにします。"
   zh_Hans: "Agora 会话式 AI 插件让开发者能够借助 Dify Agent 构建功能强大的语音助手。"
   pt_BR: "A extensão de IA Conversacional da Agora permite que desenvolvedores criem assistentes de voz poderosos com o suporte do Dify Agent."
+tags:
+  - agent
 icon: icon.svg
 resource:
   memory: 268435456
@@ -24,7 +26,7 @@ plugins:
   endpoints:
     - group/convoai.yaml
 meta:
-  version: 0.0.11
+  version: 0.0.12
   arch:
     - amd64
     - arm64

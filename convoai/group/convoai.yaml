@@ -14,6 +14,12 @@ settings:
       en_US: Agora App ID
       zh_Hans: Agora App ID
       pt_BR: Agora App ID
+    help:
+      en_US: Create or open an Agora project to find its App ID.
+      zh_Hans: 在 Agora Console 创建或打开项目，即可获取 App ID。
+      pt_BR: Crie ou abra um projeto no Agora Console para obter o App ID.
+      ja_JP: Agora Console でプロジェクトを作成するか、既存のプロジェクトを開いて App ID を確認してください。
+    url: https://console.agora.io/projects?utm_source=dify&utm_medium=referral&utm_campaign=connector&utm_content=app_id_config_v1
     placeholder:
       en_US: App ID for your Agora project
       zh_Hans: 你的 Agora 项目的 App ID
