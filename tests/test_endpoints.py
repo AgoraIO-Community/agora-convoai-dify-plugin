@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import Mock, patch
 
+import requests
+
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
@@ -23,8 +25,8 @@ class EndpointTests(unittest.TestCase):
                                          headers=self.headers if headers is None else headers).get_environ())
         return self.actions.invoke(request, {"action": action}, self.settings)
 
-    def token(self, headers, uid="1"):
-        request = Request(EnvironBuilder(headers=headers).get_environ())
+    def token(self, headers, uid="1", query=None):
+        request = Request(EnvironBuilder(headers=headers, query_string=query).get_environ())
         return self.tokens.invoke(request, {"channel": "demo", "uid": uid}, self.settings)
 
     @patch("endpoints.convoai.requests.post")
@@ -45,7 +47,9 @@ class EndpointTests(unittest.TestCase):
     @patch("endpoints.convoai.requests.post")
     def test_missing_or_unusable_callback_has_actionable_json_error(self, post):
         for url in ("", "http://voice.example", "https://voice.example:bad",
-                    "https://voice.example/e/demo?query=1", "https://voice.example/convoai/unknown"):
+                    "https://voice.example/e/demo?query=1", "https://voice.example/convoai/unknown",
+                    "https://voice.example/e/{hook_id}", "https://voice.example/e/%7Bhook_id%7D",
+                    "https://<hook>.example"):
             with self.subTest(url=url):
                 self.settings["endpoint_base_url"] = url
                 response = self.action("convoai-start")
@@ -101,3 +105,41 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertEqual(build.call_args.args[3], 1)
         self.assertEqual(self.token(self.headers, "invalid").status_code, 400)
+
+    @patch("endpoints.convoai.requests.post")
+    def test_demo_prepares_call_before_requesting_microphone(self, post):
+        for field in ("tts_params", "asr_params"):
+            self.settings[field] = "invalid"
+            self.assertEqual(self.action("convoai-start").status_code, 400)
+            response = self.token(self.headers, query={"prepare_call": "1"})
+            self.assertIn("JSON object", response.get_json()["message"])
+            del self.settings[field]
+        self.settings.pop("endpoint_base_url")
+        self.assertEqual(self.token(self.headers, query={"prepare_call": "1"}).status_code, 400)
+        self.assertEqual(self.token(self.headers).status_code, 200)
+        post.assert_not_called()
+
+    @patch("endpoints.convoai.requests.post")
+    def test_agora_timeout_and_network_failure_are_actionable(self, post):
+        for error, status in ((requests.Timeout(), 504), (requests.ConnectionError(), 502)):
+            post.side_effect = error
+            response = self.action("convoai-start")
+            self.assertEqual(response.status_code, status)
+            self.assertIn("Agora", response.get_json()["message"])
+
+    @patch("endpoints.convoai.requests.post")
+    def test_confirmed_expired_session_is_already_stopped(self, post):
+        post.return_value.status_code = 404
+        post.return_value.json.return_value = {"reason": "TaskNotFound"}
+        response = self.action("convoai-stop", {"agent_id": "expired"})
+        self.assertEqual(response.status_code, 204)
+        post.return_value.json.return_value = {"reason": "Other"}
+        post.return_value.text = "{}"
+        self.assertEqual(self.action("convoai-stop", {"agent_id": "expired"}).status_code, 404)
+
+    def test_completion_requires_a_json_object(self):
+        headers = {"Authorization": "Bearer " + self.settings["api_key"]}
+        request = Request(EnvironBuilder(method="POST", data="hello", headers=headers).get_environ())
+        response = self.actions.invoke(request, {"action": "dify-completion"}, self.settings)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("JSON", response.get_json()["message"])

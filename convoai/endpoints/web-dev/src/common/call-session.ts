@@ -14,11 +14,11 @@ export class CallSession {
   }
 
   async start(controls: Controls) {
-    this.agentId = await controls.startAgent()
-    if (!this.agentId) throw new Error("Agora did not return an agent ID.")
     this.rtcPending = true
     try {
       await controls.joinRTC()
+      this.agentId = await controls.startAgent()
+      if (!this.agentId) throw new Error("Agora did not return an agent ID.")
     } catch (error) {
       await this.stop(controls)
       throw error

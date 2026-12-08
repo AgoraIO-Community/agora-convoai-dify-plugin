@@ -1,3 +1,4 @@
+import json
 import re
 from urllib.parse import unquote, urlsplit
 
@@ -10,14 +11,14 @@ def completion_url(value):
     try:
         url = urlsplit(value)
         if (url.scheme != "https" or not url.hostname or url.username is not None
-                or url.port == 0 or url.netloc.endswith(":")):
+or url.port == 0 or url.netloc.endswith(":") or re.search(r"[%<>{}]", url.netloc)):
             return None
     except ValueError:
         return None
 
     parts = url.path.strip("/").split("/") if url.path.strip("/") else []
     decoded = [unquote(part) for part in parts]
-    if any(not part or part in (".", "..") or re.search(r"[/\\?#\s\x00-\x1f]", part)
+    if any(not part or part in (".", "..") or re.search(r"[/\\?#{}\s\x00-\x1f]", part)
            for part in decoded):
         return None
     for i, route in enumerate(decoded):
@@ -42,3 +43,24 @@ def completion_url(value):
         return None
     path = "/".join([*parts, "convoai", "dify-completion"])
     return f"https://{url.netloc}/{path}"
+
+
+def speech_parameters(value, field):
+    try:
+        result = json.loads(value)
+    except (TypeError, ValueError):
+        result = None
+    if not isinstance(result, dict):
+        raise ValueError(f"Set {field} to a JSON object in the Dify endpoint settings.")
+    return result
+
+
+def call_configuration(settings):
+    callback = completion_url(settings.get("endpoint_base_url"))
+    if callback is None:
+        raise ValueError("Copy the public HTTPS URL from the Dify endpoint card, paste it into Public Dify endpoint URL, and save.")
+    if not settings.get("api_key"):
+        raise ValueError("Set the completion callback key in the Dify endpoint settings.")
+    tts = speech_parameters(settings.get("tts_params") or "{}", "TTS Vendor Params")
+    asr = settings.get("asr_params")
+    return callback, tts, speech_parameters(asr, "ASR Params") if asr else None

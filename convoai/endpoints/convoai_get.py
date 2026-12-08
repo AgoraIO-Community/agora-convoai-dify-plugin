@@ -4,6 +4,7 @@ import json
 from werkzeug import Request, Response
 from dify_plugin import Endpoint
 from endpoints.access import problem, require_demo_key
+from endpoints.configuration import call_configuration
 from agora_token_builder import RtcTokenBuilder
 import time
 
@@ -16,6 +17,11 @@ class ConvoAIGet(Endpoint):
         denied = require_demo_key(r, settings)
         if denied is not None:
             return denied
+        if r.args.get("prepare_call") == "1":
+            try:
+                call_configuration(settings)
+            except ValueError as exc:
+                return problem(str(exc), 400)
         response = self._generate_token(r, values, settings)
         response.headers["Cache-Control"] = "no-store"
         return response

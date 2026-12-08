@@ -13,7 +13,7 @@ interface StartRequestConfig {
 const access = (key: string) => ({ headers: { "X-Agora-Demo-Key": key } })
 
 export const apiGenAgoraData = async (config: GenAgoraDataConfig, key: string) => {
-  const url = `${base_url}/convoai-token/${config.channel}/${config.userId}`
+  const url = `${base_url}/convoai-token/${config.channel}/${config.userId}?prepare_call=1`
   const resp: {
     data: {
       app_id: string,

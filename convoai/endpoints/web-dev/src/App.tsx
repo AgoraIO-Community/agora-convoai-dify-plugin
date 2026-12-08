@@ -19,6 +19,7 @@ export default function CardWithForm() {
   const [session] = useState(() => new CallSession())
   const busy = useRef(false)
   const [demoKey, setDemoKey] = useState("")
+  const [retryStop, setRetryStop] = useState(false)
   const [channelName] = useState<string>(`${Math.random().toString(36).substring(4)}`)
   const [loading, setLoading] = useState<boolean>(false)
   const [audioTrack, setAudioTrack] = useState<IMicrophoneAudioTrack | undefined>(undefined)
@@ -44,8 +45,8 @@ export default function CardWithForm() {
       startAgent: async () => (await apiStartService({ channel: channelName }, demoKey)).agent_id,
       stopAgent: async (id: string) => { await apiStopService(id, demoKey) },
       joinRTC: async () => {
-        await rtcManager.createMicrophoneAudioTrack(selectedMicrophone)
         await rtcManager.join({ channel: channelName, userId: 1 }, demoKey)
+        await rtcManager.createMicrophoneAudioTrack(selectedMicrophone)
         await rtcManager.publish()
       },
       leaveRTC: async () => {
@@ -57,7 +58,9 @@ export default function CardWithForm() {
     try {
       if (session.needsStop) await session.stop(controls)
       else await session.start(controls)
+      setRetryStop(false)
     } catch (error) {
+      setRetryStop(session.needsStop)
       const body = error instanceof AxiosError ? error.response?.data : undefined
       const message = (typeof body === "string" && !body.trimStart().startsWith("<") ? body : body?.message || body?.detail)
         || (error instanceof Error ? error.message : "Voice request failed.")
@@ -92,7 +95,7 @@ export default function CardWithForm() {
           <div className="flex flex-col space-y-1.5">
             <Label htmlFor="demo-key">Demo access key</Label>
             <Input id="demo-key" type="password" autoComplete="off" value={demoKey}
-              onChange={event => setDemoKey(event.target.value)} disabled={loading} />
+              onChange={event => setDemoKey(event.target.value)} disabled={loading || (session.needsStop && !retryStop)} />
           </div>
           <div className="flex flex-col space-y-1.5">
             <MicrophoneBlock audioTrack={audioTrack} />

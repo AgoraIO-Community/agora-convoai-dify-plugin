@@ -5,7 +5,7 @@ from typing import Optional
 import re
 
 from endpoints.access import problem, require_demo_key, same_secret
-from endpoints.callback import completion_url
+from endpoints.configuration import call_configuration
 
 from werkzeug import Request, Response
 import requests
@@ -27,10 +27,14 @@ class ConvoAI(Endpoint):
             denied = require_demo_key(r, settings)
             if denied is not None:
                 return denied
-        if route == "convoai-start":
-            return self._convoai_start(r, values, settings)
-        elif route == "convoai-stop":
-            return self._convoai_stop(r, values, settings)
+            try:
+                if route == "convoai-start":
+                    return self._convoai_start(r, values, settings)
+                return self._convoai_stop(r, values, settings)
+            except requests.Timeout:
+                return problem("Agora did not respond in time. Check the session in Agora Console.", 504)
+            except requests.ConnectionError:
+                return problem("Could not reach Agora. Check connectivity and retry.", 502)
 
         return Response("no action found", status=404, content_type="text/html")
 
@@ -46,7 +50,9 @@ class ConvoAI(Endpoint):
             return problem("Unauthorized", 401)
 
 
-        data = r.get_json()
+        data = r.get_json(silent=True)
+        if not isinstance(data, dict):
+            return problem("Send a JSON object containing the query.", 400)
         query = data.get("query")
         conversation_id = data.get("conversation_id")
 
@@ -72,11 +78,10 @@ class ConvoAI(Endpoint):
         data = r.get_json(silent=True)
         if not isinstance(data, dict) or not isinstance(data.get("channel"), str) or not data["channel"]:
             return problem("A channel name is required.", 400)
-        dify_url = completion_url(settings.get("endpoint_base_url"))
-        if dify_url is None:
-            return problem("Copy the public HTTPS URL from the Dify endpoint card, paste it into Public Dify endpoint URL, and save.", 400)
-        if not settings.get("api_key"):
-            return problem("Set the completion callback key in the Dify endpoint settings.", 400)
+        try:
+            dify_url, tts_params, asr_params = call_configuration(settings)
+        except ValueError as exc:
+            return problem(str(exc), 400)
         dify_chat_user = data.get("dify_chat_user") or "user"
         agent_rtc_uid = data.get("agent_rtc_uid") or 10000
         channel = data.get("channel")
@@ -91,14 +96,9 @@ class ConvoAI(Endpoint):
 
         api_key = settings.get("api_key") or ""
 
-        asr_language = settings.get("asr_language") or "en-US"
-
         tts_vendor = settings.get("tts_vendor")
-        tts_params = json.loads(settings.get("tts_params", "{}"))
         asr_vendor = settings.get("asr_vendor")
         asr_language = settings.get("asr_language") or "en-US"
-        asr_params_str = settings.get("asr_params", None)
-        asr_params = json.loads(asr_params_str) if asr_params_str else None
 
         # Combine the credentials
         credentials = f"{agora_restful_customer_id}:{agora_restful_customer_secret}"
@@ -183,4 +183,11 @@ class ConvoAI(Endpoint):
             "Authorization": f"Basic {encoded_credentials}"
         }
         response = requests.post(url, headers=headers, timeout=30)
+        if response.status_code == 404:
+            try:
+                error = response.json()
+            except ValueError:
+                error = None
+            if isinstance(error, dict) and error.get("reason") == "TaskNotFound":
+                return Response(status=204)
         return Response(response.text, status=response.status_code, content_type="application/json")
