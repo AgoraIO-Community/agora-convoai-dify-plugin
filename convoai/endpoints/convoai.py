@@ -2,7 +2,10 @@ import base64
 from collections.abc import Mapping
 import json
 from typing import Optional
-from urllib.parse import urlsplit
+import re
+
+from endpoints.access import problem, require_demo_key, same_secret
+from endpoints.callback import completion_url
 
 from werkzeug import Request, Response
 import requests
@@ -20,7 +23,11 @@ class ConvoAI(Endpoint):
 
         if route == "dify-completion":
             return self._dify_completion(r, values, settings)
-        elif route == "convoai-start":
+        if route in ("convoai-start", "convoai-stop"):
+            denied = require_demo_key(r, settings)
+            if denied is not None:
+                return denied
+        if route == "convoai-start":
             return self._convoai_start(r, values, settings)
         elif route == "convoai-stop":
             return self._convoai_stop(r, values, settings)
@@ -32,12 +39,11 @@ class ConvoAI(Endpoint):
         if not app:
             return Response("App is required", status=400)
 
-        api_key = settings.get("api_key") or ""
-        header_authorization = r.headers.get("Authorization")
-        if api_key != "":
-            authorization = f"Bearer {api_key}"
-            if authorization != header_authorization:
-                return Response("Unauthorized", status=401)
+        api_key = settings.get("api_key")
+        if not api_key or same_secret(api_key, settings.get("demo_access_key")):
+            return problem("Configure a separate completion callback key in Dify.", 503)
+        if not same_secret(f"Bearer {api_key}", r.headers.get("Authorization")):
+            return problem("Unauthorized", 401)
 
 
         data = r.get_json()
@@ -63,34 +69,14 @@ class ConvoAI(Endpoint):
 
     def _convoai_start(self, r: Request, values: Mapping, settings: Mapping) -> Response:
 
-        # Define the URL for the request
-        data = r.get_json()
-
-        # Define mandatory parameters that must exist in data
-        mandatory_data_params = ["channel"]
-
-        # Check for missing mandatory parameters
-        missing_data_params = [param for param in mandatory_data_params if not data.get(param)]
-        if missing_data_params:
-            raise ValueError(f"Missing mandatory parameters: {', '.join(missing_data_params)}")
-
-        # body params
-        base_url = (settings.get("endpoint_base_url") or "").strip().rstrip("/")
-        try:
-            callback = urlsplit(base_url)
-            valid_callback = (
-                callback.scheme == "https"
-                and callback.hostname
-                and callback.username is None
-                and callback.password is None
-                and not callback.query
-                and not callback.fragment
-            )
-        except ValueError:
-            valid_callback = False
-        if not valid_callback:
-            return Response("Set the public HTTPS endpoint URL in the Dify endpoint settings.", status=400)
-        dify_url = f"{base_url}/convoai/dify-completion"
+        data = r.get_json(silent=True)
+        if not isinstance(data, dict) or not isinstance(data.get("channel"), str) or not data["channel"]:
+            return problem("A channel name is required.", 400)
+        dify_url = completion_url(settings.get("endpoint_base_url"))
+        if dify_url is None:
+            return problem("Copy the public HTTPS URL from the Dify endpoint card, paste it into Public Dify endpoint URL, and save.", 400)
+        if not settings.get("api_key"):
+            return problem("Set the completion callback key in the Dify endpoint settings.", 400)
         dify_chat_user = data.get("dify_chat_user") or "user"
         agent_rtc_uid = data.get("agent_rtc_uid") or 10000
         channel = data.get("channel")
@@ -184,8 +170,10 @@ class ConvoAI(Endpoint):
         return Response(response.text, status=response.status_code, content_type="application/json")
     
     def _convoai_stop(self, r: Request, values: Mapping, settings: Mapping) -> Response:
-        data = r.get_json()
-        agent_id = data.get("agent_id")
+        data = r.get_json(silent=True)
+        agent_id = data.get("agent_id") if isinstance(data, dict) else None
+        if not isinstance(agent_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", agent_id):
+            return problem("A valid Agora agent ID is required.", 400)
         app_id = settings.get("agora_app_id")
         credentials = f"{settings.get('agora_restful_customer_id')}:{settings.get('agora_restful_customer_secret')}"
         encoded_credentials = base64.b64encode(credentials.encode("utf-8")).decode("utf-8")

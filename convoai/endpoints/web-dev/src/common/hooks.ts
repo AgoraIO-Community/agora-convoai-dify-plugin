@@ -63,6 +63,7 @@ export const useMultibandTrackVolume = (
     return () => {
       source.disconnect()
       clearInterval(interval)
+      void ctx.close()
     }
   }, [track, loPass, hiPass, bands])
 

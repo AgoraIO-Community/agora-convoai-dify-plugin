@@ -166,15 +166,23 @@ settings:
       pt_BR: This value is only needed when you have turned on security token for your Agora project
   - name: api_key
     type: secret-input
-    required: false
+    required: true
     label:
-      en_US: API key
-      zh_Hans: API key
-      pt_BR: API key
-    placeholder:
-      en_US: This is used to protect your API endpoint
-      zh_Hans: 这个值用于保护你的 API Endpoint
-      pt_BR: This is used to protect your API endpoint
+      en_US: Completion callback key
+      zh_Hans: 对话回调密钥
+      pt_BR: Chave de retorno de chamada
+    help:
+      en_US: Set a random secret before starting a call. Only Dify and the Agora agent use this key.
+      zh_Hans: 通话前设置随机密钥，仅供 Dify 和 Agora 智能体回调时使用。
+  - name: demo_access_key
+    type: secret-input
+    required: true
+    label:
+      en_US: Demo access key
+      zh_Hans: 演示访问密钥
+    help:
+      en_US: Set a separate random secret and share it only with trusted operators. It authorizes voice sessions and RTC tokens.
+      zh_Hans: 单独设置随机密钥，仅分享给可发起通话和获取 RTC Token 的受信任人员。
   - name: endpoint_base_url
     type: text-input
     required: false
@@ -182,8 +190,8 @@ settings:
       en_US: Public Dify endpoint URL
       zh_Hans: Dify 端点公网 URL
     help:
-      en_US: After creating the endpoint, paste its generated HTTPS base URL here, including any path prefix. Save before starting a conversation.
-      zh_Hans: 创建端点后，将生成的 HTTPS 基础地址（含路径前缀）填入此处并保存，再开始通话。
+      en_US: After creating the endpoint, copy an HTTPS URL from its route card and save it here. Agora must be able to reach it.
+      zh_Hans: 创建端点后，从路由卡片复制 HTTPS 地址，在此粘贴并保存。Agora 服务必须能从公网访问此地址。
 endpoints:
   - endpoints/convoai.yaml
   - endpoints/convoai_get.yaml

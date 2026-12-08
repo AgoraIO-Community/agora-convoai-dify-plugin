@@ -14,26 +14,17 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 
 #### Prerequisites
 
-- **Agora Account**
-    You need an Agora account to use the Agora Conversational AI service. You can sign up for a free account at [Agora](https://sso.agora.io/en/signup/).
-- **Agora App ID / App Certificate / RESTful Customer ID / RESTful Customer Secret**
-    You need to create an Agora project and get the App ID, App Certificate, RESTful Customer ID and RESTful Customer Secret from [Agora Console](https://console.agora.io/projects). Note to enable the Agora Conversational AI service in the Agora Console.
-- **TTS Vendor Account**
-    You need an account for the TTS vendor you choose. The TTS vendor provides the voice synthesis service for the voice assistant. 
+- An Agora account and project with Conversational AI enabled. In Dify, use the link beside **Agora App ID** to sign in or register and create or open a project. This integration uses Agora accounts.
+- The project App ID, its App Certificate if token authentication is enabled, and Agora RESTful customer credentials.
+- Credentials for the selected speech providers.
 
-#### Pre-requisites
+### Migrate an existing workspace
 
-- Agora account - Get it from [Agora Console](https://sso.agora.io/en/signup/).
-- Agora App ID / App Certificate / RESTful Customer ID / RESTful Customer Secret - Get it from [Agora Console](https://console.agora.io/projects), and make sure the "Converstional AI Engine" service has been activated on Agora Console.
-- TTS Vendor API Key - From [Microsoft Azure](https://portal.azure.com/) or [11labs](https://elevenlabs.io/app/settings/api-keys).
-
-> Note: Currently this extension is not available to use with Shengwang account. If you are from Mainland China, please make sure you register an account from Agora.
-
-### Migrating from `plutoless/convoai`
-
-Dify identifies this release as `agora/convoai`. Install it alongside the old plugin. Create an endpoint in the new plugin, select the same Dify app, and re-enter the Agora and speech-provider settings from your original credential store. After Dify generates the new endpoint URL, edit that endpoint and save its full HTTPS base URL in **Public Dify endpoint URL**.
-
-Open the new demo, start a conversation, verify a spoken response, and stop the agent. Update callers to use the new endpoint. Keep the old endpoint available until the new one works for those callers.
+1. Keep the current installation and endpoint enabled. Install `agora/convoai` and create a new endpoint for the same Dify app. Each publisher has a separate plugin identity.
+2. Copy the speech settings and re-enter the Agora and provider credentials from your secret store. Dify does not copy settings between these installations.
+3. Configure the new endpoint as described under **Usage**. Give trusted operators its demo access key.
+4. Start a call on the new endpoint, speak, listen for the response, and stop the agent. Test any direct API clients with the new URL and access key.
+5. Switch callers to the verified endpoint. Keep the previous endpoint available for rollback until all callers have switched.
 
 ### Optional developer tools
 
@@ -44,7 +35,7 @@ On your workstation, [Agora CLI](https://github.com/AgoraIO/cli) provides `agora
 - **APP**
     To turn a Dify agent into a voice assistant, choose one from your agent library.
 - **Agora App ID**
-    The Agora App ID to use for RTC service. Get it from [Agora Console](https://console.agora.io/projects). Note to enable the Agora Conversational AI service in the Agora Console.
+    Open the link beside this field to find the App ID and enable Conversational AI in the project.
 - **Agora RESTful Customer ID**
     Get the RESTful Customer ID from the RESTful API credentials page in [Agora Console](https://console.agora.io/).
 - **Agora RESTful Customer Secret**
@@ -94,57 +85,28 @@ On your workstation, [Agora CLI](https://github.com/AgoraIO/cli) provides `agora
 - **Failure Message**
     The message to tell the user when the conversation fails.
 - **Agora App Certificate**
-    The Agora App Certificate to use for RTC service. Get it from [Agora Console](https://console.agora.io/projects). Only needed when security token is enabled for your Agora project.
-- **API Key**
-    An optional bearer key for the Dify completion callback. Restrict access to the voice demo and agent control URLs to the intended audience.
+    Enter the certificate for the selected project if it uses token authentication.
+- **Completion callback key**
+    Set a random secret for Agora to authenticate to the selected Dify app. Keep it in the endpoint settings.
+- **Demo access key**
+    Set a different random secret. Give it only to trusted operators who may run billable sessions, stop agents in the configured project, and request RTC tokens. A dedicated Agora project limits their scope. The demo keeps the key in memory for the current page.
 
 #### Usage
 
-1. Create the endpoint in Dify and copy its public HTTPS base URL, including any path prefix.
-2. Edit the endpoint, paste that URL into **Public Dify endpoint URL**, and save.
-3. Open `<endpoint-base-url>/convoai-web/index.html` to start a voice conversation.
+1. Create the endpoint with the credentials above. Leave **Public Dify endpoint URL** blank on the first save.
+2. Copy an HTTPS URL from the new endpoint’s route card. Edit the endpoint, paste it into **Public Dify endpoint URL**, and save. A base URL or a copied route is accepted.
+3. For self-hosted Dify, configure `ENDPOINT_URL_TEMPLATE` with a public HTTPS address reachable by Agora, for example `https://dify.example.com/e/{hook_id}`. Keep any deployment path prefix. On Dify Cloud, use the address generated by Dify.
+4. Open the card’s `/convoai-web/<file>` route with `index.html` in place of `<file>`. Enter the demo access key and select **Talk**. Select **Stop** to end the session.
 
-#### Using API without Web Page
+#### Direct API clients
 
-You can also use the API directly without the web page. The API endpoint is:
+Send the demo access key in the `X-Agora-Demo-Key` header on each request. Use the new endpoint base URL, including its deployment prefix.
 
-##### Start Conversation
-
-API Endpoint: `https://qv90***.ai-plugin.io/convoai/convoai-start`
-
-| key | value |
-| --- | --- |
-| channel | The channel id of the extension |
-
-Example cURL:
-
-```bash
-curl 'https://qv90***.ai-plugin.io/convoai/convoai-start' \
-  -H 'accept: application/json, text/plain, */*' \
-  -H 'accept-language: zh,en;q=0.9,zh-CN;q=0.8' \
-  -H 'cache-control: no-cache' \
-  -H 'content-type: application/json' \
-  --data-raw '{"channel":"example-channel"}'
-```
-
-##### Stop Conversation
-
-API Endpoint: `https://qv90***.ai-plugin.io/convoai/convoai-stop`
-
-| key | value |
-| --- | --- |
-| agent_id | The agent id of the extension |
-
-Example cURL:
-
-```bash
-curl 'https://qv90***.ai-plugin.io/convoai/convoai-stop' \
-  -H 'accept: application/json, text/plain, */*' \
-  -H 'accept-language: zh,en;q=0.9,zh-CN;q=0.8' \
-  -H 'cache-control: no-cache' \
-  -H 'content-type: application/json' \
-  --data-raw '{"agent_id":"1NT29X0ZX0JYPJ96CCL8F4Y4VUEGR566"}'
-```
+| Method | Path | Request |
+| --- | --- | --- |
+| POST | `/convoai/convoai-start` | JSON with `channel`. Keep the returned `agent_id`. |
+| GET | `/convoai-token/<channel>/<uid>` | Use the channel and numeric RTC UID for the participant. |
+| POST | `/convoai/convoai-stop` | JSON with the returned `agent_id`. |
 
 ### Build from source
 

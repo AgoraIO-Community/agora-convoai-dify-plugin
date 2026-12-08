@@ -37,14 +37,14 @@ export class RtcManager extends AGEventEmitter<RtcEvents> {
     this._listenRtcEvents();
   }
 
-  async join({ channel, userId }: { channel: string; userId: number }) {
+  async join({ channel, userId }: { channel: string; userId: number }, demoKey: string) {
     if (!this._joined) {
-      const data = await apiGenAgoraData({ channel, userId });
+      const data = await apiGenAgoraData({ channel, userId }, demoKey);
       const { app_id, token } = data;
       this.appId = app_id;
-      this.token = token;
+      this.token = token === app_id ? null : token;
       this.userId = userId;
-      await this.client?.join(app_id, channel, token, userId);
+      await this.client.join(app_id, channel, this.token, userId);
       this._joined = true;
     }
   }
@@ -60,14 +60,9 @@ export class RtcManager extends AGEventEmitter<RtcEvents> {
   }
 
   async createMicrophoneAudioTrack(selectedMicrophone:TDeviceSelectItem) {
-    try {
-      const audioTrack = await AgoraRTC.createMicrophoneAudioTrack({
-        microphoneId: selectedMicrophone.deviceId,
-      });
-      this.localTracks.audioTrack = audioTrack;
-    } catch (err) {
-      console.error("Failed to create audio track", err);
-    }
+    this.localTracks.audioTrack = await AgoraRTC.createMicrophoneAudioTrack({
+      microphoneId: selectedMicrophone.deviceId || undefined,
+    });
     this.emit("localTracksChanged", this.localTracks);
   }
 
@@ -125,7 +120,8 @@ export class RtcManager extends AGEventEmitter<RtcEvents> {
   async destroy() {
     this.localTracks?.audioTrack?.close();
     this.localTracks?.videoTrack?.close();
-    if (this._joined) {
+    this.localTracks = {};
+    if (this._joined || this.client.connectionState !== "DISCONNECTED") {
       await this.client?.leave();
     }
     this._resetData();
