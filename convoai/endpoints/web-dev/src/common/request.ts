@@ -7,7 +7,6 @@ interface GenAgoraDataConfig {
 }
 
 interface StartRequestConfig {
-  base_url: string
   channel: string
 }
 

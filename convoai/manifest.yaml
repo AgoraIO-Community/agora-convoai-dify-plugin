@@ -1,6 +1,11 @@
 version: 0.0.12
 type: plugin
-author: plutoless
+author: agora
+repo: https://github.com/AgoraIO-Community/agora-convoai-dify-plugin
+contact: devx@agora.io
+network:
+  domains:
+    - api.agora.io
 name: convoai
 label:
   en_US: "Agora Conversational AI"

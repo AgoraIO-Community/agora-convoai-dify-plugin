@@ -175,3 +175,5 @@ cython_debug/
 Thumbs.db
 
 endpoints/web-dev/
+GUIDE.md
+.difyignore

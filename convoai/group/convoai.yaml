@@ -175,6 +175,15 @@ settings:
       en_US: This is used to protect your API endpoint
       zh_Hans: 这个值用于保护你的 API Endpoint
       pt_BR: This is used to protect your API endpoint
+  - name: endpoint_base_url
+    type: text-input
+    required: false
+    label:
+      en_US: Public Dify endpoint URL
+      zh_Hans: Dify 端点公网 URL
+    help:
+      en_US: After creating the endpoint, paste its generated HTTPS base URL here, including any path prefix. Save before starting a conversation.
+      zh_Hans: 创建端点后，将生成的 HTTPS 基础地址（含路径前缀）填入此处并保存，再开始通话。
 endpoints:
   - endpoints/convoai.yaml
   - endpoints/convoai_get.yaml

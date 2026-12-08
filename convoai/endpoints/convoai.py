@@ -2,6 +2,7 @@ import base64
 from collections.abc import Mapping
 import json
 from typing import Optional
+from urllib.parse import urlsplit
 
 from werkzeug import Request, Response
 import requests
@@ -74,7 +75,21 @@ class ConvoAI(Endpoint):
             raise ValueError(f"Missing mandatory parameters: {', '.join(missing_data_params)}")
 
         # body params
-        base_url = data.get("base_url")
+        base_url = (settings.get("endpoint_base_url") or "").strip().rstrip("/")
+        try:
+            callback = urlsplit(base_url)
+            valid_callback = (
+                callback.scheme == "https"
+                and callback.hostname
+                and callback.username is None
+                and callback.password is None
+                and not callback.query
+                and not callback.fragment
+            )
+        except ValueError:
+            valid_callback = False
+        if not valid_callback:
+            return Response("Set the public HTTPS endpoint URL in the Dify endpoint settings.", status=400)
         dify_url = f"{base_url}/convoai/dify-completion"
         dify_chat_user = data.get("dify_chat_user") or "user"
         agent_rtc_uid = data.get("agent_rtc_uid") or 10000
@@ -98,19 +113,6 @@ class ConvoAI(Endpoint):
         asr_language = settings.get("asr_language") or "en-US"
         asr_params_str = settings.get("asr_params", None)
         asr_params = json.loads(asr_params_str) if asr_params_str else None
-
-        # tts_vendor = "bytedance"
-        # tts_params = {
-        #     "token": "QEj0W0YPRi7LxBgmkzGb8Af4ugeEOqv3",
-        #     "app_id": "6674704640",
-        #     "cluster": "volcano_tts",
-        #     "voice_type": "BV700_streaming",
-        #     "speed_ratio": 1.0,
-        #     "volume_ratio": 1.0,
-        #     "pitch_ratio": 1.0,
-        #     "emotion": "happy"
-        # }
-
 
         # Combine the credentials
         credentials = f"{agora_restful_customer_id}:{agora_restful_customer_secret}"
@@ -177,7 +179,7 @@ class ConvoAI(Endpoint):
             "Authorization": f"Basic {encoded_credentials}"
         }
         # Send the POST request
-        response = requests.post(url, headers=headers, data=json.dumps(data))
+        response = requests.post(url, headers=headers, json=data, timeout=30)
 
         return Response(response.text, status=response.status_code, content_type="application/json")
     
@@ -192,5 +194,5 @@ class ConvoAI(Endpoint):
             "Content-Type": "application/json",
             "Authorization": f"Basic {encoded_credentials}"
         }
-        response = requests.post(url, headers=headers)
+        response = requests.post(url, headers=headers, timeout=30)
         return Response(response.text, status=response.status_code, content_type="application/json")

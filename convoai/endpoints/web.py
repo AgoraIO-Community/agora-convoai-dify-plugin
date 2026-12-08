@@ -1,37 +1,24 @@
-import contextlib
-import time
 from collections.abc import Mapping
-
-from werkzeug import Request, Response
+from pathlib import Path
 
 from dify_plugin import Endpoint
-import os
+from werkzeug import Request, Response
 
 
 class WebConvoAI(Endpoint):
     def _invoke(self, r: Request, values: Mapping, settings: Mapping) -> Response:
-        """
-        Invokes the endpoint with the given request.
-        """
-        # raise Exception(values.items())
-        file = values.get("file")
-        content_type = "text/html"
+        filename = values.get("file")
+        if not filename or filename.startswith(".") or Path(filename).name != filename:
+            return Response("File not found", status=404)
 
-        if file.endswith(".js"):
-            content_type = "application/javascript; charset=UTF-8"
-        elif file.endswith(".css"):
-            content_type = "text/css; charset=UTF-8"
-        elif file.endswith(".svg"):
-            content_type = "image/svg+xml; charset=utf-8"
-
-        if file is None:
-            return Response("File is required", status=400)
-
-
-        with open(os.path.join(os.path.dirname(__file__), "web", "release", file), "r", encoding="utf-8") as f:
-            return Response(
-                # f.read().replace("%%TIMESTAMP%%", f"{current_timestamp}"),
-                f.read(),
-                status=200,
-                content_type=content_type,
-            )
+        asset = Path(__file__).parent / "web" / "release" / filename
+        content_types = {
+            ".html": "text/html",
+            ".js": "application/javascript",
+            ".css": "text/css",
+            ".svg": "image/svg+xml",
+        }
+        mimetype = content_types.get(asset.suffix)
+        if mimetype is None or not asset.is_file():
+            return Response("File not found", status=404)
+        return Response(asset.read_bytes(), mimetype=mimetype)

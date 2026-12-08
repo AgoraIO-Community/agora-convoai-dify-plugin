@@ -1,6 +1,6 @@
 ## Agora Conversational AI
 
-**Author:** qz
+**Publisher:** Agora
 **Version:** 0.0.12
 **Type:** extension
 
@@ -29,7 +29,17 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 
 > Note: Currently this extension is not available to use with Shengwang account. If you are from Mainland China, please make sure you register an account from Agora.
 
-#### Configuration
+### Migrating from `plutoless/convoai`
+
+Dify identifies this release as `agora/convoai`. Install it alongside the old plugin. Create an endpoint in the new plugin, select the same Dify app, and re-enter the Agora and speech-provider settings from your original credential store. After Dify generates the new endpoint URL, edit that endpoint and save its full HTTPS base URL in **Public Dify endpoint URL**.
+
+Open the new demo, start a conversation, verify a spoken response, and stop the agent. Update callers to use the new endpoint. Keep the old endpoint available until the new one works for those callers.
+
+### Optional developer tools
+
+On your workstation, [Agora CLI](https://github.com/AgoraIO/cli) provides `agora login` and `agora project list` to find an existing project. To use the Agora documentation with a coding assistant, install [Agora Skills](https://github.com/AgoraIO/skills) with `npx skills add github:AgoraIO/skills`. Enter the project settings in Dify.
+
+### Configuration
 
 - **APP**
     To turn a Dify agent into a voice assistant, choose one from your agent library.
@@ -86,19 +96,13 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 - **Agora App Certificate**
     The Agora App Certificate to use for RTC service. Get it from [Agora Console](https://console.agora.io/projects). Only needed when security token is enabled for your Agora project.
 - **API Key**
-    The API Key to protect your Dify endpoint.
+    An optional bearer key for the Dify completion callback. Restrict access to the voice demo and agent control URLs to the intended audience.
 
 #### Usage
 
-Once you finish the configuration, you'll fnd the APl in the endpoint as follows:
-
-`https://qv90***.ai-plugin.io/convoai-web/<file>`
-
-Replace `<file>` with `index.html`,
-
-Then you may navigate to the following URL to access the integrated Conversational Al web page.
-
-`https://qv90***.ai-plugin.io/convoai-web/index.html`
+1. Create the endpoint in Dify and copy its public HTTPS base URL, including any path prefix.
+2. Edit the endpoint, paste that URL into **Public Dify endpoint URL**, and save.
+3. Open `<endpoint-base-url>/convoai-web/index.html` to start a voice conversation.
 
 #### Using API without Web Page
 
@@ -106,11 +110,10 @@ You can also use the API directly without the web page. The API endpoint is:
 
 ##### Start Conversation
 
-API Endpoint: `https://qv90***.ai-plugin.io/convoai-start`
+API Endpoint: `https://qv90***.ai-plugin.io/convoai/convoai-start`
 
 | key | value |
 | --- | --- |
-| base_url | The base url of the extension |
 | channel | The channel id of the extension |
 
 Example cURL:
@@ -121,12 +124,12 @@ curl 'https://qv90***.ai-plugin.io/convoai/convoai-start' \
   -H 'accept-language: zh,en;q=0.9,zh-CN;q=0.8' \
   -H 'cache-control: no-cache' \
   -H 'content-type: application/json' \
-  --data-raw '{"base_url":"https://qv90***.ai-plugin.io","channel":"jh0y8fgk7"}'
+  --data-raw '{"channel":"example-channel"}'
 ```
 
 ##### Stop Conversation
 
-API Endpoint: `https://qv90***.ai-plugin.io/convoai-stop`
+API Endpoint: `https://qv90***.ai-plugin.io/convoai/convoai-stop`
 
 | key | value |
 | --- | --- |
@@ -141,4 +144,13 @@ curl 'https://qv90***.ai-plugin.io/convoai/convoai-stop' \
   -H 'cache-control: no-cache' \
   -H 'content-type: application/json' \
   --data-raw '{"agent_id":"1NT29X0ZX0JYPJ96CCL8F4Y4VUEGR566"}'
+```
+
+### Build from source
+
+From the repository root, build the demo before packaging the plugin. The web assets are generated from the committed npm lockfile.
+
+```sh
+(cd convoai/endpoints/web-dev && npm ci && npm run build)
+dify plugin package ./convoai -o agora-convoai-0.0.12.difypkg
 ```

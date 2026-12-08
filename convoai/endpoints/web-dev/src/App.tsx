@@ -8,7 +8,6 @@ import { useAppDispatch, useAppSelector } from "./common/hooks"
 import { Loader2 } from "lucide-react"
 import { setAgentConnected } from "./store/reducers/global"
 import { apiStartService, apiStopService } from "./common/request"
-import { base_url } from "./common/constant"
 import MicrophoneBlock from "./components/ui/microphone"
 import { IRtcUser, IUserTracks } from "./manager/rtc/types"
 import { IMicrophoneAudioTrack } from "agora-rtc-sdk-ng"
@@ -45,7 +44,6 @@ export default function CardWithForm() {
 
   const startAgent = async () => {
     const { agent_id } = await apiStartService({
-      base_url: base_url,
       channel: channelName,
     })
     setAgentId(agent_id)
