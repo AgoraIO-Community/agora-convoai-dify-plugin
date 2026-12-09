@@ -27,9 +27,9 @@ class EndpointTests(unittest.TestCase):
                                          headers=self.headers if headers is None else headers).get_environ())
         return self.actions.invoke(request, {"action": action}, self.settings)
 
-    def token(self, headers, uid="1", query=None):
+    def token(self, headers, uid="1", query=None, channel="demo"):
         request = Request(EnvironBuilder(headers=headers, query_string=query).get_environ())
-        return self.tokens.invoke(request, {"channel": "demo", "uid": uid}, self.settings)
+        return self.tokens.invoke(request, {"channel": channel, "uid": uid}, self.settings)
 
     @patch("endpoints.convoai.requests.post")
     def test_copy_routes_and_base_preserve_deployment_prefix(self, post):
@@ -193,6 +193,14 @@ class EndpointTests(unittest.TestCase):
                 result = self.action("convoai-start", {"channel": "demo", "agent_rtc_uid": uid})
                 self.assertEqual(result.status_code, 200)
                 self.assertEqual(post.call_args.kwargs["json"]["properties"]["agent_rtc_uid"], expected)
+
+    @patch("endpoints.convoai.requests.post")
+    def test_channel_limit_is_measured_in_bytes(self, post):
+        for channel in ("x" * 65, "语" * 22):
+            self.assertEqual(self.action("convoai-start", {"channel": channel}).status_code, 400)
+            self.assertEqual(self.token(self.headers, channel=channel).status_code, 400)
+        post.assert_not_called()
+        self.assertEqual(self.token(self.headers, channel="x" * 64).status_code, 200)
 
     @patch("endpoints.convoai.requests.post")
     def test_invalid_agent_uid_does_not_start_a_session(self, post):

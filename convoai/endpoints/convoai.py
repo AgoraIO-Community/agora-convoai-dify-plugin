@@ -5,7 +5,7 @@ import re
 
 from endpoints.access import problem, require_demo_key, same_secret
 from endpoints.agent_auth import agent_authorization
-from endpoints.configuration import call_configuration
+from endpoints.configuration import call_configuration, valid_channel
 
 from werkzeug import Request, Response
 import requests
@@ -74,8 +74,8 @@ class ConvoAI(Endpoint):
     def _convoai_start(self, r: Request, values: Mapping, settings: Mapping) -> Response:
 
         data = r.get_json(silent=True)
-        if not isinstance(data, dict) or not isinstance(data.get("channel"), str) or not data["channel"]:
-            return problem("A channel name is required.", 400)
+        if not isinstance(data, dict) or not valid_channel(data.get("channel")):
+            return problem("Use a channel name of 1 to 64 UTF-8 bytes.", 400)
         try:
             dify_url, tts_params, asr_params = call_configuration(settings)
         except ValueError as exc:

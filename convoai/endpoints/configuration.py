@@ -3,6 +3,15 @@ import re
 from urllib.parse import unquote, urlsplit
 
 
+def valid_channel(channel):
+    if not isinstance(channel, str) or not channel or len(channel) > 64:
+        return False
+    try:
+        return len(channel.encode("utf-8")) <= 64
+    except UnicodeEncodeError:
+        return False
+
+
 def completion_url(value):
     """Accept an endpoint base or a route copied from its Dify card."""
     value = (value or "").strip()

@@ -5,7 +5,7 @@ from werkzeug import Request, Response
 from dify_plugin import Endpoint
 from endpoints.access import problem, require_demo_key
 from endpoints.agent_auth import validate_agent_credentials
-from endpoints.configuration import call_configuration
+from endpoints.configuration import call_configuration, valid_channel
 from agora_token_builder import RtcTokenBuilder
 import time
 
@@ -32,8 +32,8 @@ class ConvoAIGet(Endpoint):
         channel = values.get("channel")
         uid = values.get("uid")
 
-        if not channel:
-            return Response("channel is required", status=400)
+        if not valid_channel(channel):
+            return problem("Use a channel name of 1 to 64 UTF-8 bytes.", 400)
 
         try:
             uid = int(uid or 0)
