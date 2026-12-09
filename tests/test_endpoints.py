@@ -1,3 +1,4 @@
+import base64
 import unittest
 from unittest.mock import Mock, patch
 
@@ -6,6 +7,7 @@ import requests
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from agora_agent.agentkit.token import generate_convo_ai_token
 from endpoints.convoai import ConvoAI
 from endpoints.convoai_get import ConvoAIGet
 
@@ -17,7 +19,7 @@ class EndpointTests(unittest.TestCase):
         self.tokens = ConvoAIGet(self.session)
         self.settings = dict(endpoint_base_url="https://voice.example/e/demo",
                              demo_access_key="operator-fixture", api_key="callback-fixture",
-                             agora_app_id="app", app={"app_id": "chat"})
+                             agora_app_id="1" * 32, agora_app_cert="2" * 32, app={"app_id": "chat"})
         self.headers = {"X-Agora-Demo-Key": self.settings["demo_access_key"]}
 
     def action(self, action, data=None, headers=None):
@@ -136,6 +138,57 @@ class EndpointTests(unittest.TestCase):
         post.return_value.json.return_value = {"reason": "Other"}
         post.return_value.text = "{}"
         self.assertEqual(self.action("convoai-stop", {"agent_id": "expired"}).status_code, 404)
+
+    @patch("endpoints.convoai.requests.post")
+    def test_project_certificate_signs_agent_start_and_stateless_stop(self, post):
+        post.return_value = Mock(text='{"agent_id":"agent-1"}', status_code=200)
+        for legacy in ({}, {"agora_restful_customer_id": "old", "agora_restful_customer_secret": "secret"}):
+            with self.subTest(legacy=bool(legacy)):
+                self.settings.update(legacy)
+                with patch("endpoints.agent_auth.generate_convo_ai_token", wraps=generate_convo_ai_token) as sign:
+                    started = self.action("convoai-start", {"channel": "demo", "agent_rtc_uid": "17"})
+                    self.assertEqual(started.status_code, 200)
+                    kwargs = post.call_args.kwargs
+                    token = kwargs["json"]["properties"]["token"]
+                    self.assertTrue(token.startswith("007"))
+                    self.assertEqual(kwargs["json"]["properties"]["agent_rtc_uid"], "17")
+                    self.assertEqual(kwargs["headers"]["Authorization"], f"agora token={token}")
+                    self.assertNotIn(token, started.get_data(as_text=True))
+                    self.assertEqual(sign.call_args.kwargs["channel_name"], "demo")
+                    self.assertEqual(sign.call_args.kwargs["uid"], 17)
+                    self.assertEqual(self.action("convoai-stop", {"agent_id": "agent-1"}).status_code, 200)
+                    self.assertEqual(sign.call_args.kwargs["channel_name"], "stop")
+                    self.assertEqual(sign.call_args.kwargs["uid"], 0)
+                    self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("agora token=007"))
+
+    @patch("endpoints.convoai.requests.post")
+    def test_legacy_basic_uses_existing_credentials_without_certificate(self, post):
+        del self.settings["agora_app_cert"]
+        self.settings.update(agora_restful_customer_id="old", agora_restful_customer_secret="secret")
+        expected = "Basic " + base64.b64encode(b"old:secret").decode()
+        post.return_value = Mock(text="{}", status_code=200)
+        self.assertEqual(self.action("convoai-start").status_code, 200)
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], expected)
+        self.assertEqual(post.call_args.kwargs["json"]["properties"]["token"], "")
+        self.assertEqual(self.action("convoai-stop", {"agent_id": "legacy"}).status_code, 200)
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], expected)
+        self.assertEqual(self.token(self.headers, query={"prepare_call": "1"}).status_code, 200)
+
+    @patch("endpoints.convoai.requests.post")
+    def test_invalid_setup_fails_before_call_and_does_not_downgrade(self, post):
+        for cert, secret in (("", ""), ("invalid", "legacy")):
+            self.settings.update(agora_app_cert=cert, agora_restful_customer_id="old",
+                                 agora_restful_customer_secret=secret)
+            self.assertEqual(self.token(self.headers, query={"prepare_call": "1"}).status_code, 400)
+            self.assertEqual(self.action("convoai-start").status_code, 400)
+            self.assertEqual(self.action("convoai-stop", {"agent_id": "agent-1"}).status_code, 400)
+        post.assert_not_called()
+
+    @patch("endpoints.convoai.requests.post")
+    def test_invalid_agent_uid_does_not_start_a_session(self, post):
+        for uid in ("abc", -1, True, 4294967296, "0"):
+            self.assertEqual(self.action("convoai-start", {"channel": "demo", "agent_rtc_uid": uid}).status_code, 400)
+        post.assert_not_called()
 
     def test_completion_requires_a_json_object(self):
         headers = {"Authorization": "Bearer " + self.settings["api_key"]}

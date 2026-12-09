@@ -24,28 +24,39 @@ settings:
       en_US: App ID for your Agora project
       zh_Hans: 你的 Agora 项目的 App ID
       pt_BR: App ID for your Agora project
+  - name: agora_app_cert
+    type: secret-input
+    required: false
+    label:
+      en_US: Agora App Certificate
+      zh_Hans: Agora App Certificate
+      pt_BR: Agora App Certificate
+    placeholder:
+      en_US: Use your project certificate to sign tokens on the server
+      zh_Hans: 填写项目证书，由插件在服务端签发 Token
+      pt_BR: Use your project certificate to sign tokens on the server
   - name: agora_restful_customer_id
     type: text-input
-    required: true
+    required: false
     label:
       en_US: Agora RESTful Customer ID
       zh_Hans: Agora RESTful 鉴权 ID
       pt_BR: Agora RESTful Customer ID
     placeholder:
-      en_US: This value is used to authenticate your Agora RESTful API
-      zh_Hans: 这个值用于鉴权你的 Agora RESTful API
-      pt_BR: This value is used to authenticate your Agora RESTful API
+      en_US: Legacy projects without an App Certificate only
+      zh_Hans: 仅用于没有 App Certificate 的旧项目
+      pt_BR: Legacy projects without an App Certificate only
   - name: agora_restful_customer_secret
     type: secret-input
-    required: true
+    required: false
     label:
       en_US: Agora RESTful Customer Secret
       zh_Hans: Agora RESTful 鉴权 Secret
       pt_BR: Agora RESTful Customer Secret
     placeholder:
-      en_US: This value is used to authenticate your Agora RESTful API
-      zh_Hans: 这个值用于鉴权你的 Agora RESTful API
-      pt_BR: This value is used to authenticate your Agora RESTful API
+      en_US: Legacy projects without an App Certificate only
+      zh_Hans: 仅用于没有 App Certificate 的旧项目
+      pt_BR: Legacy projects without an App Certificate only
   - name: asr_vendor
     type: select
     required: true
@@ -153,17 +164,6 @@ settings:
       en_US: This message will be sent to the user when the conversation has error
       zh_Hans: 这个消息会在对话出现错误时发送给用户
       pt_BR: This message will be sent to the user when the conversation has error
-  - name: agora_app_cert
-    type: secret-input
-    required: false
-    label:
-      en_US: Agora App Certificate
-      zh_Hans: Agora App Certificate
-      pt_BR: Agora App Certificate
-    placeholder:
-      en_US: This value is only needed when you have turned on security token for your Agora project
-      zh_Hans: 只有在你开启了 Agora 安全Token时才需要填写
-      pt_BR: This value is only needed when you have turned on security token for your Agora project
   - name: api_key
     type: secret-input
     required: true

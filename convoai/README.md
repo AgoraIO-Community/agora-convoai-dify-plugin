@@ -1,7 +1,7 @@
 ## Agora Conversational AI
 
 **Publisher:** Agora
-**Version:** 0.0.12
+**Version:** 0.0.13
 **Type:** extension
 
 [Source repository and support](https://github.com/AgoraIO-Community/agora-convoai-dify-plugin)
@@ -15,13 +15,13 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 #### Prerequisites
 
 - An Agora account and project with Conversational AI enabled. In Dify, use the link beside **Agora App ID** to sign in or register and create or open a project. This integration uses Agora accounts.
-- The project App ID, its App Certificate if token authentication is enabled, and Agora RESTful customer credentials.
+- The project App ID and App Certificate. The plugin signs short-lived tokens on the server to start and stop agents.
 - Credentials for the selected speech providers.
 
 ### Migrate an existing workspace
 
 1. Keep the current installation and endpoint enabled. Install `agora/convoai` and create a new endpoint for the same Dify app. Each publisher has a separate plugin identity.
-2. Copy the speech settings and re-enter the Agora and provider credentials from your secret store. Dify does not copy settings between these installations.
+2. Copy the speech settings and re-enter the project certificate and provider credentials from your secret store. For a legacy project without a certificate, copy its existing RESTful Customer ID and Secret. Dify does not copy settings between these installations.
 3. Configure the new endpoint as described under **Usage**. Give trusted operators its demo access key.
 4. Start a call on the new endpoint, speak, listen for the response, and stop the agent. Test any direct API clients with the new URL and access key.
 5. Switch callers to the verified endpoint. Keep the previous endpoint available for rollback until all callers have switched.
@@ -36,10 +36,10 @@ On your workstation, [Agora CLI](https://github.com/AgoraIO/cli) provides `agora
     To turn a Dify agent into a voice assistant, choose one from your agent library.
 - **Agora App ID**
     Open the link beside this field to find the App ID and enable Conversational AI in the project.
-- **Agora RESTful Customer ID**
-    Get the RESTful Customer ID from the RESTful API credentials page in [Agora Console](https://console.agora.io/).
-- **Agora RESTful Customer Secret**
-    Get the matching customer secret from the RESTful API credentials page in [Agora Console](https://console.agora.io/).
+- **Agora App Certificate**
+    Enter the certificate for the selected project. The plugin uses it for agent controls even if the legacy RESTful fields are filled. The browser receives only a participant RTC token.
+- **Agora RESTful Customer ID and Secret** (optional)
+    Leave both empty when using an App Certificate. A legacy project without a certificate can continue to use its existing pair for Basic authentication.
 - **ASR Vendor**
     The ASR vendor to use for speech recognition. Choose one from the list below.
   - **Ares**
@@ -84,8 +84,6 @@ On your workstation, [Agora CLI](https://github.com/AgoraIO/cli) provides `agora
     The message to greet the user when the conversation starts.
 - **Failure Message**
     The message to tell the user when the conversation fails.
-- **Agora App Certificate**
-    Enter the certificate for the selected project if it uses token authentication.
 - **Completion callback key**
     Set a random secret for Agora to authenticate to the selected Dify app. Keep it in the endpoint settings.
 - **Demo access key**
@@ -114,5 +112,5 @@ From the repository root, build the demo before packaging the plugin. The web as
 
 ```sh
 (cd convoai/endpoints/web-dev && npm ci && npm run build)
-dify plugin package ./convoai -o agora-convoai-0.0.12.difypkg
+dify plugin package ./convoai -o agora-convoai-0.0.13.difypkg
 ```

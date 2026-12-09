@@ -1,17 +1,15 @@
-import base64
 from collections.abc import Mapping
 import json
 from typing import Optional
 import re
 
 from endpoints.access import problem, require_demo_key, same_secret
+from endpoints.agent_auth import agent_authorization
 from endpoints.configuration import call_configuration
 
 from werkzeug import Request, Response
 import requests
 from dify_plugin import Endpoint
-from agora_token_builder import RtcTokenBuilder
-import time
 
 
 class ConvoAI(Endpoint):
@@ -83,14 +81,18 @@ class ConvoAI(Endpoint):
         except ValueError as exc:
             return problem(str(exc), 400)
         dify_chat_user = data.get("dify_chat_user") or "user"
-        agent_rtc_uid = data.get("agent_rtc_uid") or 10000
-        channel = data.get("channel")
+        uid = data.get("agent_rtc_uid", 10000)
+        if not re.fullmatch(r"[0-9]{1,10}", str(uid)) or not 1 <= int(uid) <= 0xffffffff:
+            return problem("Agent RTC UID must be a number between 1 and 4294967295.", 400)
+        agent_rtc_uid = int(uid)
+        channel = data["channel"]
+        try:
+            authorization, agora_token = agent_authorization(settings, channel, agent_rtc_uid)
+        except ValueError as exc:
+            return problem(str(exc), 400)
 
         # app params
         agora_app_id = settings.get("agora_app_id")
-        agora_app_cert = settings.get("agora_app_cert")
-        agora_restful_customer_id = settings.get("agora_restful_customer_id")
-        agora_restful_customer_secret = settings.get("agora_restful_customer_secret")
         greeting_message = settings.get("greeting_message") or ""
         failure_message = settings.get("failure_message") or "Something is wrong with the system. Please try again later."
 
@@ -99,19 +101,6 @@ class ConvoAI(Endpoint):
         tts_vendor = settings.get("tts_vendor")
         asr_vendor = settings.get("asr_vendor")
         asr_language = settings.get("asr_language") or "en-US"
-
-        # Combine the credentials
-        credentials = f"{agora_restful_customer_id}:{agora_restful_customer_secret}"
-        # Encode in Base64
-        encoded_credentials = base64.b64encode(credentials.encode("utf-8")).decode("utf-8")
-
-        agora_token = ""
-        if agora_app_id and agora_app_cert:
-            # Get the current time in seconds since Unix epoch
-            current_timestamp = int(time.time())
-            # Add 1 hour (3600 seconds)
-            privilegeExpireTs = current_timestamp + 3600
-            agora_token = RtcTokenBuilder.buildTokenWithUid(agora_app_id, agora_app_cert, channel, agent_rtc_uid, 1, privilegeExpireTs)
 
         # Define the data (payload)
         data = {
@@ -153,18 +142,8 @@ class ConvoAI(Endpoint):
             }
         }
 
-        # print("Data to be sent:", json.dumps(data, indent=2))
-
         url = f"https://api.agora.io/api/conversational-ai-agent/v2/projects/{agora_app_id}/join"
-
-        # raise Exception(json.dumps(data))
-
-        # Set the headers to specify that the content is JSON
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Basic {encoded_credentials}"
-        }
-        # Send the POST request
+        headers = {"Authorization": authorization}
         response = requests.post(url, headers=headers, json=data, timeout=30)
 
         return Response(response.text, status=response.status_code, content_type="application/json")
@@ -175,13 +154,13 @@ class ConvoAI(Endpoint):
         if not isinstance(agent_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", agent_id):
             return problem("A valid Agora agent ID is required.", 400)
         app_id = settings.get("agora_app_id")
-        credentials = f"{settings.get('agora_restful_customer_id')}:{settings.get('agora_restful_customer_secret')}"
-        encoded_credentials = base64.b64encode(credentials.encode("utf-8")).decode("utf-8")
+        # Match Agora.stop_agent: a stateless stop only needs the project and agent ID.
+        try:
+            authorization, _ = agent_authorization(settings, "stop", 0)
+        except ValueError as exc:
+            return problem(str(exc), 400)
         url = f"https://api.agora.io/api/conversational-ai-agent/v2/projects/{app_id}/agents/{agent_id}/leave"
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Basic {encoded_credentials}"
-        }
+        headers = {"Authorization": authorization, "Content-Type": "application/json"}
         response = requests.post(url, headers=headers, timeout=30)
         if response.status_code == 404:
             try:

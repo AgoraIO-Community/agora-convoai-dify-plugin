@@ -4,6 +4,7 @@ import json
 from werkzeug import Request, Response
 from dify_plugin import Endpoint
 from endpoints.access import problem, require_demo_key
+from endpoints.agent_auth import validate_agent_credentials
 from endpoints.configuration import call_configuration
 from agora_token_builder import RtcTokenBuilder
 import time
@@ -20,6 +21,7 @@ class ConvoAIGet(Endpoint):
         if r.args.get("prepare_call") == "1":
             try:
                 call_configuration(settings)
+                validate_agent_credentials(settings)
             except ValueError as exc:
                 return problem(str(exc), 400)
         response = self._generate_token(r, values, settings)
