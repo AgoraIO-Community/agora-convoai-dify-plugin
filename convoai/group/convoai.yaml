@@ -14,32 +14,49 @@ settings:
       en_US: Agora App ID
       zh_Hans: Agora App ID
       pt_BR: Agora App ID
+    help:
+      en_US: Create or open an Agora project to find its App ID.
+      zh_Hans: 在 Agora Console 创建或打开项目，即可获取 App ID。
+      pt_BR: Crie ou abra um projeto no Agora Console para obter o App ID.
+      ja_JP: Agora Console でプロジェクトを作成するか、既存のプロジェクトを開いて App ID を確認してください。
+    url: https://console.agora.io/projects?utm_source=dify&utm_medium=referral&utm_campaign=connector&utm_content=app_id_config_v1
     placeholder:
       en_US: App ID for your Agora project
       zh_Hans: 你的 Agora 项目的 App ID
       pt_BR: App ID for your Agora project
+  - name: agora_app_cert
+    type: secret-input
+    required: false
+    label:
+      en_US: Agora App Certificate
+      zh_Hans: Agora App Certificate
+      pt_BR: Agora App Certificate
+    placeholder:
+      en_US: Use your project certificate to sign tokens on the server
+      zh_Hans: 填写项目证书，由插件在服务端签发 Token
+      pt_BR: Use your project certificate to sign tokens on the server
   - name: agora_restful_customer_id
     type: text-input
-    required: true
+    required: false
     label:
       en_US: Agora RESTful Customer ID
       zh_Hans: Agora RESTful 鉴权 ID
       pt_BR: Agora RESTful Customer ID
     placeholder:
-      en_US: This value is used to authenticate your Agora RESTful API
-      zh_Hans: 这个值用于鉴权你的 Agora RESTful API
-      pt_BR: This value is used to authenticate your Agora RESTful API
+      en_US: Legacy projects without an App Certificate only
+      zh_Hans: 仅用于没有 App Certificate 的旧项目
+      pt_BR: Legacy projects without an App Certificate only
   - name: agora_restful_customer_secret
     type: secret-input
-    required: true
+    required: false
     label:
       en_US: Agora RESTful Customer Secret
       zh_Hans: Agora RESTful 鉴权 Secret
       pt_BR: Agora RESTful Customer Secret
     placeholder:
-      en_US: This value is used to authenticate your Agora RESTful API
-      zh_Hans: 这个值用于鉴权你的 Agora RESTful API
-      pt_BR: This value is used to authenticate your Agora RESTful API
+      en_US: Legacy projects without an App Certificate only
+      zh_Hans: 仅用于没有 App Certificate 的旧项目
+      pt_BR: Legacy projects without an App Certificate only
   - name: asr_vendor
     type: select
     required: true
@@ -147,28 +164,34 @@ settings:
       en_US: This message will be sent to the user when the conversation has error
       zh_Hans: 这个消息会在对话出现错误时发送给用户
       pt_BR: This message will be sent to the user when the conversation has error
-  - name: agora_app_cert
-    type: secret-input
-    required: false
-    label:
-      en_US: Agora App Certificate
-      zh_Hans: Agora App Certificate
-      pt_BR: Agora App Certificate
-    placeholder:
-      en_US: This value is only needed when you have turned on security token for your Agora project
-      zh_Hans: 只有在你开启了 Agora 安全Token时才需要填写
-      pt_BR: This value is only needed when you have turned on security token for your Agora project
   - name: api_key
     type: secret-input
+    required: true
+    label:
+      en_US: Completion callback key
+      zh_Hans: 对话回调密钥
+      pt_BR: Chave de retorno de chamada
+    help:
+      en_US: Set a random secret before starting a call. Only Dify and the Agora agent use this key.
+      zh_Hans: 通话前设置随机密钥，仅供 Dify 和 Agora 智能体回调时使用。
+  - name: demo_access_key
+    type: secret-input
+    required: true
+    label:
+      en_US: Demo access key
+      zh_Hans: 演示访问密钥
+    help:
+      en_US: Set a separate random secret and share it only with trusted operators. It authorizes voice sessions and RTC tokens.
+      zh_Hans: 单独设置随机密钥，仅分享给可发起通话和获取 RTC Token 的受信任人员。
+  - name: endpoint_base_url
+    type: text-input
     required: false
     label:
-      en_US: API key
-      zh_Hans: API key
-      pt_BR: API key
-    placeholder:
-      en_US: This is used to protect your API endpoint
-      zh_Hans: 这个值用于保护你的 API Endpoint
-      pt_BR: This is used to protect your API endpoint
+      en_US: Public Dify endpoint URL
+      zh_Hans: Dify 端点公网 URL
+    help:
+      en_US: After creating the endpoint, copy an HTTPS URL from its route card and save it here. Agora must be able to reach it.
+      zh_Hans: 创建端点后，从路由卡片复制 HTTPS 地址，在此粘贴并保存。Agora 服务必须能从公网访问此地址。
 endpoints:
   - endpoints/convoai.yaml
   - endpoints/convoai_get.yaml

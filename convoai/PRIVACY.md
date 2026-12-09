@@ -1,29 +1,9 @@
-## Privacy
+# Agora Conversational AI privacy
 
-**Privacy Policy for Agora Conversational AI**
+Dify stores the selected app, Agora credentials, speech-provider settings, the public endpoint URL, the completion callback key and a separate demo access key. The browser sends the demo access key to the Dify endpoint when an operator starts or stops an agent or requests an RTC token.
 
-**1. Introduction**
-Agora Conversational AI ("the Plugin") is developed to enhance the functionality of Dify while ensuring user privacy and data security. This Privacy Policy explains how the Plugin handles user data and any third-party services it integrates with.
+When a user starts a session, the plugin authenticates to the Agora Conversational AI API. It sends the channel and participant identifiers, an RTC token when configured, speech-provider settings, and the Dify callback URL and key. The browser uses Agora RTC for voice. Agora and the configured speech providers process audio to provide speech recognition and synthesis. Agora sends conversation input to the configured Dify endpoint. The plugin passes the query and conversation ID to the selected Dify app and streams its response.
 
-**2. Data Collection and Usage**
-The Plugin itself does not collect, store, or process any personal data from users. It does not track, log, or retain any user information, ensuring a privacy-centric experience.
+The plugin has no separate user database or analytics collector. Storage and retention by Dify, Agora, and the configured providers depend on their policies and workspace settings. The Console setup link contains static referral parameters.
 
-**3. Use of Third-Party Services**
-The Plugin integrates with third-party services provided by Agora, including:
-- **Agora Conversational AI Service**
-- **Agora Real-Time Communication (RTC) Service**
-
-Agora may collect and process certain data as part of its services. For detailed information on how Agora handles user data, please refer to Agora’s Privacy Policy: [https://www.agora.io/en/compliance/](https://www.agora.io/en/compliance/).
-
-**4. Data Sharing**
-Since the Plugin does not collect any personal data, it does not share any user information with third parties. However, data processed through Agora's services may be subject to their privacy practices.
-
-**5. Security**
-The Plugin does not store or transmit personal data, minimizing potential security risks. However, users should review the security practices of Agora when using their services.
-
-**6. Changes to This Privacy Policy**
-We may update this Privacy Policy from time to time. Any changes will be reflected with an updated effective date. Users are encouraged to review this policy periodically.
-
-**7. Contact Information**
-If you have any questions or concerns regarding this Privacy Policy, please contact us at [Agora Contact Information: https://www.agora.io/en/].
-
+See [Agora privacy information](https://www.agora.io/en/compliance/). Contact the plugin publisher at devx@agora.io.

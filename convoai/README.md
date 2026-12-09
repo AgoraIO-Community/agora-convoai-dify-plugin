@@ -1,8 +1,10 @@
 ## Agora Conversational AI
 
-**Author:** qz
-**Version:** 0.0.9
+**Publisher:** Agora
+**Version:** 0.0.13
 **Type:** extension
+
+[Source repository and support](https://github.com/AgoraIO-Community/agora-convoai-dify-plugin)
 
 ### Description
 
@@ -12,31 +14,32 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
 
 #### Prerequisites
 
-- **Agora Account**
-    You need an Agora account to use the Agora Conversational AI service. You can sign up for a free account at [Agora](https://sso.agora.io/en/signup/).
-- **Agora App ID / App Certificate / RESTful Customer ID / RESTful Customer Secret**
-    You need to create an Agora project and get the App ID, App Certificate, RESTful Customer ID and RESTful Customer Secret from [Agora Console](https://console.agora.io/v2). Note to enable the Agora Conversational AI service in the Agora Console.
-- **TTS Vendor Account**
-    You need an account for the TTS vendor you choose. The TTS vendor provides the voice synthesis service for the voice assistant. 
+- An Agora account and project with Conversational AI enabled. In Dify, use the link beside **Agora App ID** to sign in or register and create or open a project. This integration uses Agora accounts.
+- The project App ID and App Certificate. The plugin signs short-lived tokens on the server to start and stop agents.
+- Credentials for the selected speech providers.
 
-#### Pre-requisites
+### Migrate an existing workspace
 
-- Agora account - Get it from [Agora Console](https://sso.agora.io/en/signup/).
-- Agora App ID / App Certificate / RESTful Customer ID / RESTful Customer Secret - Get it from [Agora Console](https://console.agora.io/v2), and make sure the "Converstional AI Engine" service has been activated on Agora Console.
-- TTS Vendor API Key - From [Microsoft Azure](https://portal.azure.com/) or [11labs](https://elevenlabs.io/app/settings/api-keys).
+1. Keep the current installation and endpoint enabled. Install `agora/convoai` and create a new endpoint for the same Dify app. Each publisher has a separate plugin identity.
+2. Copy the speech settings and re-enter the project certificate and provider credentials from your secret store. For a legacy project without a certificate, copy its existing RESTful Customer ID and Secret. Dify does not copy settings between these installations.
+3. Configure the new endpoint as described under **Usage**. Give trusted operators its demo access key.
+4. Start a call on the new endpoint, speak, listen for the response, and stop the agent. Test any direct API clients with the new URL and access key.
+5. Switch callers to the verified endpoint. Keep the previous endpoint available for rollback until all callers have switched.
 
-> Note: Currently this extension is not available to use with Shengwang account. If you are from Mainland China, please make sure you register an account from Agora.
+### Optional developer tools
 
-#### Configuration
+On your workstation, [Agora CLI](https://github.com/AgoraIO/cli) provides `agora login` and `agora project list` to find an existing project. To use the Agora documentation with a coding assistant, install [Agora Skills](https://github.com/AgoraIO/skills) with `npx skills add github:AgoraIO/skills`. Enter the project settings in Dify.
+
+### Configuration
 
 - **APP**
     To turn a Dify agent into a voice assistant, choose one from your agent library.
 - **Agora App ID**
-    The Agora App ID to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2). Note to enable the Agora Conversational AI service in the Agora Console.
-- **Agora RESTful Customer ID**
-    The Agora RESTful Customer ID to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2).
-- **Agora RESTful Customer Secret**
-    The Agora RESTful Customer Secret to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2).
+    Open the link beside this field to find the App ID and enable Conversational AI in the project.
+- **Agora App Certificate**
+    Enter the certificate for the selected project. The plugin uses it for agent controls even if the legacy RESTful fields are filled. The browser receives only a participant RTC token.
+- **Agora RESTful Customer ID and Secret** (optional)
+    Leave both empty when using an App Certificate. A legacy project without a certificate can continue to use its existing pair for Basic authentication.
 - **ASR Vendor**
     The ASR vendor to use for speech recognition. Choose one from the list below.
   - **Ares**
@@ -81,62 +84,33 @@ This extension provides an endpoint to make Dify agents work with Agora’s Conv
     The message to greet the user when the conversation starts.
 - **Failure Message**
     The message to tell the user when the conversation fails.
-- **Agora App Certificate**
-    The Agora App Certificate to use for RTC service. Get it from [Agora Console](https://console.agora.io/v2). Only needed when security token is enabled for your Agora project.
-- **API Key**
-    The API Key to protect your Dify endpoint.
+- **Completion callback key**
+    Set a random secret for Agora to authenticate to the selected Dify app. Keep it in the endpoint settings.
+- **Demo access key**
+    Set a different random secret. Give it only to trusted operators who may run billable sessions, stop agents in the configured project, and request RTC tokens. A dedicated Agora project limits their scope. The demo keeps the key in memory for the current page.
 
 #### Usage
 
-Once you finish the configuration, you'll fnd the APl in the endpoint as follows:
+1. Create the endpoint with the credentials above. Leave **Public Dify endpoint URL** blank on the first save.
+2. Copy an HTTPS URL from the new endpoint’s route card. Edit the endpoint, paste it into **Public Dify endpoint URL**, and save. A base URL or a copied route is accepted.
+3. For self-hosted Dify, configure `ENDPOINT_URL_TEMPLATE` with a public HTTPS address reachable by Agora, for example `https://dify.example.com/e/{hook_id}`. Keep any deployment path prefix. On Dify Cloud, use the address generated by Dify.
+4. Open the card’s `/convoai-web/<file>` route with `index.html` in place of `<file>`. Enter the demo access key and select **Talk**. Select **Stop** to end the session.
 
-`https://qv90***.ai-plugin.io/convoai-web/<file>`
+#### Direct API clients
 
-Replace `<file>` with `index.html`,
+Send the demo access key in the `X-Agora-Demo-Key` header on each request. Use the new endpoint base URL, including its deployment prefix.
 
-Then you may navigate to the following URL to access the integrated Conversational Al web page.
+| Method | Path | Request |
+| --- | --- | --- |
+| POST | `/convoai/convoai-start` | JSON with `channel`. Keep the returned `agent_id`. |
+| GET | `/convoai-token/<channel>/<uid>` | Use the channel and numeric RTC UID for the participant. |
+| POST | `/convoai/convoai-stop` | JSON with the returned `agent_id`. |
 
-`https://qv90***.ai-plugin.io/convoai-web/index.html`
+### Build from source
 
-#### Using API without Web Page
+From the repository root, build the demo before packaging the plugin. The web assets are generated from the committed npm lockfile.
 
-You can also use the API directly without the web page. The API endpoint is:
-
-##### Start Conversation
-
-API Endpoint: `https://qv90***.ai-plugin.io/convoai-start`
-
-| key | value |
-| --- | --- |
-| base_url | The base url of the extension |
-| channel | The channel id of the extension |
-
-Example cURL:
-
-```bash
-curl 'https://qv90***.ai-plugin.io/convoai/convoai-start' \
-  -H 'accept: application/json, text/plain, */*' \
-  -H 'accept-language: zh,en;q=0.9,zh-CN;q=0.8' \
-  -H 'cache-control: no-cache' \
-  -H 'content-type: application/json' \
-  --data-raw '{"base_url":"https://qv90***.ai-plugin.io","channel":"jh0y8fgk7"}'
-```
-
-##### Stop Conversation
-
-API Endpoint: `https://qv90***.ai-plugin.io/convoai-stop`
-
-| key | value |
-| --- | --- |
-| agent_id | The agent id of the extension |
-
-Example cURL:
-
-```bash
-curl 'https://qv90***.ai-plugin.io/convoai/convoai-stop' \
-  -H 'accept: application/json, text/plain, */*' \
-  -H 'accept-language: zh,en;q=0.9,zh-CN;q=0.8' \
-  -H 'cache-control: no-cache' \
-  -H 'content-type: application/json' \
-  --data-raw '{"agent_id":"1NT29X0ZX0JYPJ96CCL8F4Y4VUEGR566"}'
+```sh
+(cd convoai/endpoints/web-dev && npm ci && npm run build)
+dify plugin package ./convoai -o agora-convoai-0.0.13.difypkg
 ```

@@ -36,9 +36,7 @@ export default function MicrophoneBlock(props: {
 
   React.useEffect(() => {
     audioTrack?.on("track-updated", onAudioTrackupdated)
-    if (audioTrack) {
-      setMediaStreamTrack(audioTrack.getMediaStreamTrack())
-    }
+    setMediaStreamTrack(audioTrack?.getMediaStreamTrack())
 
     return () => {
       audioTrack?.off("track-updated", onAudioTrackupdated)
@@ -151,21 +149,21 @@ export const MicrophoneSelect = (props: {
 
 
   React.useEffect(() => {
-    AgoraRTC.getMicrophones().then((arr) => {
-      setItems(
-        arr.map((item) => ({
-          label: item.label,
-          value: item.label,
-          deviceId: item.deviceId,
-        })),
-      )
-      dispatch(setSelectedMicrophone({
-        label: arr[0].label,
-        deviceId: arr[0].deviceId,
-        value: arr[0].label,
+    let active = true
+    AgoraRTC.getMicrophones(true).then((devices) => {
+      if (!active) return
+      const available = devices.filter(device => device.deviceId).map((device, index) => ({
+        label: device.label || "Microphone " + (index + 1),
+        value: device.deviceId,
+        deviceId: device.deviceId,
       }))
-    })
-  }, [dispatch])
+      setItems(available)
+      if (available.length && !available.some(device => device.deviceId === selectedMicrophone.deviceId)) {
+        dispatch(setSelectedMicrophone(available[0]))
+      }
+    }).catch(() => { if (active) setItems([]) })
+    return () => { active = false }
+  }, [dispatch, audioTrack, selectedMicrophone.deviceId])
 
   const onChange = async (value: string) => {
     const target = items.find((item) => item.value === value)
@@ -177,5 +175,5 @@ export const MicrophoneSelect = (props: {
     }
   }
 
-  return <DeviceSelect items={items} value={selectedMicrophone.label} onChange={onChange} />
+  return <DeviceSelect items={items} value={selectedMicrophone.value} onChange={onChange} />
 }

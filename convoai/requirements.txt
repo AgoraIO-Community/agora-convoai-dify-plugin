@@ -1,4 +1,4 @@
-dify_plugin==0.0.1b76
-agora-token-builder
-requests~=2.32.3
-gevent~=24.11.1
+dify_plugin==0.11.1
+agora-token-builder==1.0.0
+requests==2.34.2
+agora-agents==2.16.0

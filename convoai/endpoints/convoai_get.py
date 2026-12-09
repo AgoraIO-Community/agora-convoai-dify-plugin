@@ -3,6 +3,9 @@ import json
 
 from werkzeug import Request, Response
 from dify_plugin import Endpoint
+from endpoints.access import problem, require_demo_key
+from endpoints.agent_auth import validate_agent_credentials
+from endpoints.configuration import call_configuration, valid_channel
 from agora_token_builder import RtcTokenBuilder
 import time
 
@@ -12,17 +15,32 @@ class ConvoAIGet(Endpoint):
         """
         Invokes the endpoint with the given request.
         """
-        return self._generate_token(r, values, settings)
+        denied = require_demo_key(r, settings)
+        if denied is not None:
+            return denied
+        if r.args.get("prepare_call") == "1":
+            try:
+                call_configuration(settings)
+                validate_agent_credentials(settings)
+            except ValueError as exc:
+                return problem(str(exc), 400)
+        response = self._generate_token(r, values, settings)
+        response.headers["Cache-Control"] = "no-store"
+        return response
     
     def _generate_token(self, r: Request, values: Mapping, settings: Mapping) -> Response:
         channel = values.get("channel")
         uid = values.get("uid")
 
-        if not channel:
-            return Response("channel is required", status=400)
+        if not valid_channel(channel):
+            return problem("Use a channel name of 1 to 64 UTF-8 bytes.", 400)
 
-        if not uid:
-            uid = 0
+        try:
+            uid = int(uid or 0)
+        except (ValueError, TypeError):
+            return problem("RTC UID must be a number.", 400)
+        if not 0 <= uid <= 0xffffffff:
+            return problem("RTC UID must be an unsigned 32-bit integer.", 400)
 
         app_id = settings.get("agora_app_id")
         app_cert = settings.get("agora_app_cert")
