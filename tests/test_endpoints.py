@@ -35,7 +35,8 @@ class EndpointTests(unittest.TestCase):
     def test_copy_routes_and_base_preserve_deployment_prefix(self, post):
         post.return_value = Mock(text='{"agent_id":"agent1"}', status_code=200)
         for base in ("https://cloud.example", "https://voice.example/prefix/e/demo",
-                     "https://voice.example/e/convoai"):
+                     "https://voice.example/e/convoai", "https://voice.example/convoai/e/abc",
+                     "https://voice.example/convoai-token/e/abc"):
             for suffix in ("", "/", "/convoai", "/convoai/%3Caction%3E", "/convoai/convoai-start",
                            "/convoai-web/index.html", "/convoai-web/<file>", "/convoai-token/<channel>/<uid>"):
                 with self.subTest(base=base, suffix=suffix):
@@ -185,8 +186,17 @@ class EndpointTests(unittest.TestCase):
         post.assert_not_called()
 
     @patch("endpoints.convoai.requests.post")
+    def test_preserves_default_and_auto_assigned_agent_uid(self, post):
+        post.return_value = Mock(text="{}", status_code=200)
+        for uid, expected in ((None, "10000"), (0, "10000"), ("0", "0")):
+            with self.subTest(uid=uid):
+                result = self.action("convoai-start", {"channel": "demo", "agent_rtc_uid": uid})
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(post.call_args.kwargs["json"]["properties"]["agent_rtc_uid"], expected)
+
+    @patch("endpoints.convoai.requests.post")
     def test_invalid_agent_uid_does_not_start_a_session(self, post):
-        for uid in ("abc", -1, True, 4294967296, "0"):
+        for uid in ("abc", -1, True, 4294967296):
             self.assertEqual(self.action("convoai-start", {"channel": "demo", "agent_rtc_uid": uid}).status_code, 400)
         post.assert_not_called()
 

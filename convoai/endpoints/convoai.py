@@ -81,9 +81,9 @@ class ConvoAI(Endpoint):
         except ValueError as exc:
             return problem(str(exc), 400)
         dify_chat_user = data.get("dify_chat_user") or "user"
-        uid = data.get("agent_rtc_uid", 10000)
-        if not re.fullmatch(r"[0-9]{1,10}", str(uid)) or not 1 <= int(uid) <= 0xffffffff:
-            return problem("Agent RTC UID must be a number between 1 and 4294967295.", 400)
+        uid = data.get("agent_rtc_uid") or 10000
+        if not re.fullmatch(r"[0-9]{1,10}", str(uid)) or int(uid) > 0xffffffff:
+            return problem("Agent RTC UID must be a number between 0 and 4294967295.", 400)
         agent_rtc_uid = int(uid)
         channel = data["channel"]
         try:

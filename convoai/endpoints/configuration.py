@@ -21,10 +21,13 @@ or url.port == 0 or url.netloc.endswith(":") or re.search(r"[%<>{}]", url.netloc
     if any(not part or part in (".", "..") or re.search(r"[/\\?#{}\s\x00-\x1f]", part)
            for part in decoded):
         return None
-    for i, route in enumerate(decoded):
-        # The slug following /e/ belongs to the workspace, even if it looks like a route.
-        if i and decoded[i - 1] == "e":
-            continue
+    # A Dify /e/<slug> base can itself contain route names in its prefix or slug.
+    route_start = 0
+    for i in range(len(decoded) - 1):
+        if i >= route_start and decoded[i] == "e":
+            route_start = i + 2
+    for i in range(route_start, len(decoded)):
+        route = decoded[i]
         tail = decoded[i + 1:]
         if route == "convoai":
             if tail and tail not in (["<action>"], ["convoai-start"], ["convoai-stop"], ["dify-completion"]):
